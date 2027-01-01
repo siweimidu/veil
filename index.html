@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>document.documentElement.classList.add('js');</script>
 <title>VEIL · 把画面，藏进雾里 — 图片混淆与还原</title>
 <meta name="description" content="VEIL 图片混淆工具：选一张图，一键沿 Gilbert 曲线打乱像素，或反混淆还原。纯前端本地处理，图片不上传服务器，免费免登录，原生无损 PNG 导出。">
 <meta name="keywords" content="混淆图,图片混淆,反混淆,混淆图还原,图片打乱,像素打乱,VEIL,siweimidu">
@@ -156,7 +157,7 @@
               </svg>
             </div>
             <p class="empty-title">把图片放到这里</p>
-            <p class="empty-sub">拖拽 · 点击选择 · 或 <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>V</kbd> 粘贴</p>
+            <p class="empty-sub"><span>拖拽 · 点击选择</span><span class="empty-paste"> · 或 <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>V</kbd> 粘贴</span></p>
             <button class="btn btn-primary btn-sm" id="empty-pick" type="button">选择图片</button>
           </div>
         </div>
@@ -171,7 +172,7 @@
       <aside class="panel" aria-label="处理控制">
         <div class="panel-head">
           <p class="panel-kicker">CONTROLS</p>
-          <h3>一按之间，<em>隐匿与显形。</em></h3>
+          <h3>一按之间，<br><em>隐匿与显形。</em></h3>
         </div>
 
         <div class="state-card" aria-live="polite">
@@ -227,7 +228,7 @@
 
     <div class="method-grid">
       <article class="method-copy reveal">
-        <h3 class="method-title">Gilbert 曲线 <span>×</span> 黄金位移</h3>
+        <h3 class="method-title">Gilbert 曲线 <span>×</span> <span class="nb">黄金位移</span></h3>
         <p>第一步，用一条 Gilbert 空间填充曲线把二维画面的每一格像素走一遍，得到一条不重复的线性坐标 <code>coords[0…N−1]</code>。</p>
         <p>第二步，把所有像素沿着这条线整体平移 <code>round(N × (√5 − 1) / 2)</code> 个位置。步长是黄金比例取整，对任意 N 都与 N 互质，所以这是一次真正的循环置换。</p>
         <div class="formula-row">

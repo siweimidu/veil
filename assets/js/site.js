@@ -309,8 +309,8 @@
     el.compareLine.style.left = (r * 100).toFixed(2) + '%';
   }
   function updateMeta(ms) {
-    el.metaSize.textContent = state.w + ' × ' + state.h;
-    el.metaPixels.textContent = (state.w * state.h).toLocaleString('en-US');
+    el.metaSize.textContent = state.w + '×' + state.h;
+    el.metaPixels.textContent = state.w * state.h >= 100000 ? (state.w * state.h).toLocaleString('en-US') : String(state.w * state.h);
     if (ms != null) el.metaMs.textContent = (ms < 1 ? '<1' : Math.round(ms)) + ' ms';
   }
 
