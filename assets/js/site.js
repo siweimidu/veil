@@ -98,6 +98,36 @@
     toast(audio.enabled ? '界面音效已开启' : '界面音效已关闭');
   });
 
+  /* ---------------- GitHub Star 数（缓存 1 小时，失败静默隐藏数字） ---------------- */
+  (function loadStars() {
+    var box = document.getElementById('gh-star-count');
+    var num = document.getElementById('gh-star-num');
+    var link = document.getElementById('gh-star');
+    if (!box || !num || !link || !window.fetch) return;
+    var KEY = 'veil-gh-stars';
+    function show(n) {
+      var label = n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : String(n);
+      num.textContent = label;
+      box.hidden = false;
+      link.title = '在 GitHub 上给 siweimidu/veil 点 Star（当前 ' + n.toLocaleString('en-US') + ' 星）';
+    }
+    try {
+      var cached = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (cached && typeof cached.n === 'number' && Date.now() - cached.t < 3600000) { show(cached.n); return; }
+    } catch (e) {}
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : null;
+    fetch('https://api.github.com/repos/siweimidu/veil', ctrl ? { signal: ctrl.signal, headers: { 'Accept': 'application/vnd.github+json' } } : {})
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (timer) clearTimeout(timer);
+        if (!d || typeof d.stargazers_count !== 'number') return;
+        show(d.stargazers_count);
+        try { localStorage.setItem(KEY, JSON.stringify({ n: d.stargazers_count, t: Date.now() })); } catch (e) {}
+      })
+      .catch(function () { if (timer) clearTimeout(timer); });
+  })();
+
   /* ---------------- Worker（失败自动退回主线程） ---------------- */
   var pending = null;
   function getWorker() {
