@@ -105,6 +105,21 @@ for (const [w, h] of sizes) {
   checks++; if (!eq(src, inv2)) { fails++; console.log('FAIL invert involution', w, h); }
 }
 
+// 抗压缩块模式：无压缩闭环逐字节一致 + 还原自动识别块大小（含非整块对齐尺寸）
+for (const [w, h] of [[640, 480], [913, 607], [300, 200]]) {
+  const src = makeImage(w, h);
+  for (const b of [8, 16, 32]) {
+    const mixed = cipher.process(src, w, h, 'mix', b);
+    checks++; if (mixed.block !== b || mixed.pixels.length !== src.length) { fails++; console.log('FAIL block mix meta', w, h, b); }
+    const back = cipher.process(mixed.pixels, w, h, 'unmix', 'auto');
+    checks++; if (back.block !== b || !eq(src, back.pixels)) { fails++; console.log('FAIL block auto roundtrip', w, h, b, 'got', back.block); }
+  }
+  // 像素级默认路径保持 1:1 且 auto 识别为 0
+  const pm = cipher.process(src, w, h, 'mix').pixels;
+  const pu = cipher.process(pm, w, h, 'unmix', 'auto');
+  checks++; if (pu.block !== 0 || !eq(src, pu.pixels)) { fails++; console.log('FAIL pixel auto roundtrip', w, h); }
+}
+
 // 性能基线：1280x853（约 109 万像素）
 const W = 1280, H = 853, big = makeImage(W, H);
 for (const op of ['mix', 'unmix']) {

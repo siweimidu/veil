@@ -14,7 +14,7 @@
     srcData: null, curData: null, w: 0, h: 0, name: '',
     busy: false, compare: false, zoomed: false,
     transform: 'original', worker: null, workerBroken: false,
-    reqId: 0
+    reqId: 0, mode: 'pixel', bsize: 16, lastBlock: 0
   };
 
   var el = {
@@ -22,7 +22,8 @@
     curtain: $('#curtain'), empty: $('#empty'), compareLine: $('.compare-line'),
     fileChip: $('#file-chip'), zoomChip: $('#zoom-chip'),
     btnMix: $('#btn-mix'), btnUnmix: $('#btn-unmix'), btnInvert: $('#btn-invert'),
-    btnReset: $('#btn-reset'), btnCompare: $('#btn-compare'), btnSave: $('#btn-save'),
+    btnReset: $('#btn-reset'), btnCompare: $('#btn-compare'), btnSave: $('#btn-save'), btnSaveJpg: $('#btn-save-jpg'),
+    modeTip: $('#mode-tip'), blockRow: $('#block-row'),
     status: $('#status'), metaSize: $('#meta-size'), metaPixels: $('#meta-pixels'), metaMs: $('#meta-ms'),
     stateDot: $('#state-dot'), stateLabel: $('#ring-stage'), stateBar: $('#state-bar'),
     busy: $('#busy'), busyLabel: $('#busy-label'), dropVeil: $('#drop-veil'),
@@ -146,7 +147,7 @@
     if (!pending || d.id !== pending.id) return;
     var cb = pending; pending = null;
     if (d.error) { state.workerBroken = true; state.worker = null; cb.fallback(); return; }
-    cb.done(d.pixels, d.ms, d.legacy);
+    cb.done(d.pixels, d.ms, d.legacy, d.block || 0);
   }
   function failoverToMain() {
     if (!pending) return;
@@ -155,18 +156,19 @@
   }
   function runProcess(op, cb) {
     var sd = new Uint8ClampedArray(state.curData.data);
+    var blockArg = op === 'mix' ? (state.mode === 'block' ? state.bsize : 1) : op === 'unmix' ? 'auto' : 0;
     var id = ++state.reqId;
     var finishMain = function () {
       setTimeout(function () {
         var t0 = performance.now();
-        var res = window.VeilCipher.process(sd, state.w, state.h, op);
-        cb(res.pixels, Math.max(0.1, performance.now() - t0), res.legacy);
+        var res = window.VeilCipher.process(sd, state.w, state.h, op, blockArg);
+        cb(res.pixels, Math.max(0.1, performance.now() - t0), res.legacy, res.block || 0);
       }, 30);
     };
     var w = getWorker();
     if (w) {
       pending = { id: id, done: cb, fallback: finishMain };
-      try { w.postMessage({ id: id, sd: sd, w: state.w, h: state.h, op: op }, [sd.buffer]); return; } catch (err) { pending = null; }
+      try { w.postMessage({ id: id, sd: sd, w: state.w, h: state.h, op: op, block: blockArg }, [sd.buffer]); return; } catch (err) { pending = null; }
     }
     finishMain();
   }
@@ -410,18 +412,18 @@
     }
     state.busy = true;
     el.busy.classList.add('is-on');
-    el.busyLabel.textContent = op === 'mix' ? '重排像素中…' : op === 'unmix' ? '归还像素中…' : '逐通道反色中…';
+    el.busyLabel.textContent = op === 'mix' ? (state.mode === 'block' ? '按 ' + state.bsize + 'px 块重排中…' : '重排像素中…') : op === 'unmix' ? '自动识别并还原中…' : '逐通道反色中…';
     setState(op === 'mix' ? '混淆中' : op === 'unmix' ? '还原中' : '反色中', 0.62, 'is-busy');
     pulseCurtain(op === 'unmix' ? 'back' : 'fwd');
     sfx('press');
     if (state.compare) toggleCompare(false);
 
     requestAnimationFrame(function () {
-      runProcess(op, function (pixels, ms, legacy) {
+      runProcess(op, function (pixels, ms, legacy, usedBlock) {
         state.curData = new ImageData(pixels, state.w, state.h);
         paint(state.curData.data);
-        if (op === 'mix') state.transform = 'mixed';
-        else if (op === 'unmix') state.transform = 'original';
+        if (op === 'mix') { state.transform = 'mixed'; state.lastBlock = usedBlock || 0; }
+        else if (op === 'unmix') { state.transform = 'original'; state.lastBlock = usedBlock || 0; }
         else if (op === 'invert') {
           state.transform = (state.transform === 'inverted') ? 'original' : (state.transform === 'mixed-inverted' ? 'mixed' : (state.transform === 'mixed' ? 'mixed-inverted' : 'inverted'));
         }
@@ -432,10 +434,13 @@
         pop(el.stack, 0.975);
         if (op === 'mix') {
           setState('已混淆', 0.82, 'is-mixed');
-          setStatus('已完成混淆 · ' + Math.round(ms) + ' ms。保存为 PNG 原图发出去，对方点「反混淆」即可还原。', 'is-ok');
+          setStatus(usedBlock
+            ? '已按 ' + usedBlock + ' px 抗压缩块混淆 · ' + Math.round(ms) + ' ms。点「另存 JPG」或保存 PNG 发到推特，下载回来直接点「反混淆」即可自动还原。'
+            : '已完成像素级混淆 · ' + Math.round(ms) + ' ms。保存 PNG 以原文件直传可 1:1 还原；要发推特 / X 请先切到「抗压缩」模式再混淆。', 'is-ok');
         } else if (op === 'unmix') {
           setState('已还原', 0.34, 'is-ready');
-          setStatus('已反混淆' + (legacy ? ' · 检测到旧版曲线，已自动择优' : '') + ' · ' + Math.round(ms) + ' ms。', 'is-ok');
+          var how = usedBlock ? '已自动识别 ' + usedBlock + ' px 抗压缩块并还原（经平台压缩后可能有轻微色偏）' : legacy ? '已自动识别旧版像素曲线并还原' : '已自动按像素级曲线还原';
+          setStatus(how + ' · ' + Math.round(ms) + ' ms。', 'is-ok');
         } else {
           setState('已反色', 0.82, 'is-mixed');
           setStatus('已完成反色 · ' + Math.round(ms) + ' ms。再点一次可还原颜色。', 'is-ok');
@@ -487,6 +492,18 @@
     el.zoomChip.textContent = on ? '1:1 原始像素 · 点击退出' : (el.cv.width > 900 || el.cv.height > 640 ? '适配窗口' : '原始 1:1');
   }
 
+  function saveBlobWithName(blob, filename, isJpg) {
+    var base = filename;
+    var file = new File([blob], base, { type: isJpg ? 'image/jpeg' : 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] }) && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) {
+      navigator.share({ files: [file], title: 'VEIL 混淆图' }).then(function () { setStatus('已调起分享。', 'is-ok'); sfx('success'); }).catch(function () { download(blob, base, isJpg); });
+      return;
+    }
+    download(blob, base, isJpg);
+  }
+  function fileBase(suffix) {
+    return (state.name || 'veil').replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]/g, '-') + suffix;
+  }
   function savePng() {
     if (!state.curData || state.busy) { setStatus('还没有可以保存的内容。', 'is-err'); shake(el.stage); return; }
     var out = document.createElement('canvas');
@@ -494,23 +511,36 @@
     out.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(state.curData.data), state.w, state.h), 0, 0);
     out.toBlob(function (blob) {
       if (!blob) { setStatus('导出失败，请重试。', 'is-err'); return; }
-      var base = (state.name || 'veil').replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]/g, '-');
       var suffix = state.transform === 'mixed' ? '-veil' : state.transform === 'inverted' ? '-invert' : state.transform === 'mixed-inverted' ? '-veil-invert' : '';
-      var file = new File([blob], base + suffix + '.png', { type: 'image/png' });
-      if (navigator.canShare && navigator.canShare({ files: [file] }) && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) {
-        navigator.share({ files: [file], title: 'VEIL 混淆图' }).then(function () { setStatus('已调起分享。', 'is-ok'); sfx('success'); }).catch(function () { download(blob, file.name); });
-        return;
-      }
-      download(blob, file.name);
+      saveBlobWithName(blob, fileBase(suffix) + '.png', false);
     }, 'image/png');
   }
-  function download(blob, filename) {
+  function saveJpg() {
+    if (!state.curData || state.busy) { setStatus('还没有可以保存的内容。', 'is-err'); shake(el.stage); return; }
+    var out = document.createElement('canvas');
+    out.width = state.w; out.height = state.h;
+    var octx = out.getContext('2d');
+    octx.fillStyle = '#ffffff'; octx.fillRect(0, 0, state.w, state.h);
+    var tmp = document.createElement('canvas'); tmp.width = state.w; tmp.height = state.h;
+    tmp.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(state.curData.data), state.w, state.h), 0, 0);
+    octx.drawImage(tmp, 0, 0);
+    out.toBlob(function (blob) {
+      if (!blob) { setStatus('导出 JPG 失败，请重试。', 'is-err'); return; }
+      var suffix = state.transform === 'mixed' ? '-veil' : state.transform === 'inverted' ? '-invert' : state.transform === 'mixed-inverted' ? '-veil-invert' : '';
+      saveBlobWithName(blob, fileBase(suffix) + '.jpg', true);
+    }, 'image/jpeg', 0.95);
+  }
+  function download(blob, filename, isJpg) {
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = filename;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
-    setStatus('已保存 ' + filename + '（' + state.w + ' × ' + state.h + '，无损 PNG）。发原图文件，对方还原最清晰。', 'is-ok');
-    sfx('success'); toast('已保存 PNG 原图');
+    var kb = Math.max(1, Math.round(blob.size / 1024));
+    if (isJpg) setStatus(state.lastBlock
+      ? '已保存 ' + filename + '（' + kb + ' KB，体积约为无损 PNG 的 1/5–1/10）。发推特后下载回来点「反混淆」即可自动识别 ' + state.lastBlock + ' px 块还原。'
+      : '已保存 ' + filename + '（' + kb + ' KB）。注意当前是像素级混淆，JPG 压缩会带来轻微色差；发推特建议先切「抗压缩」再混淆。', state.lastBlock ? 'is-ok' : '');
+    else setStatus('已保存 ' + filename + '（' + kb + ' KB，无损 PNG）。像素级混淆请以原文件形式发送；抗压缩模式可直接发平台。', 'is-ok');
+    sfx('success'); toast(isJpg ? '已保存 JPG（' + kb + ' KB）' : '已保存无损 PNG');
   }
 
   /* ---------------- 绑定 ---------------- */
@@ -520,6 +550,37 @@
   el.btnReset.addEventListener('click', function () { resetOriginal(); });
   el.btnCompare.addEventListener('click', function () { toggleCompare(); });
   el.btnSave.addEventListener('click', savePng);
+  if (el.btnSaveJpg) el.btnSaveJpg.addEventListener('click', saveJpg);
+
+  /* ---------------- 混淆模式切换（像素级 / 抗压缩块） ---------------- */
+  function syncModeTip() {
+    if (!el.modeTip) return;
+    el.modeTip.textContent = state.mode === 'block'
+      ? '整块搬运、块内像素不动，扛得住推特 JPEG 压缩。还原无需选模式，点「反混淆」会自动识别块大小。'
+      : '逐像素重排，还原分毫不差。须保存 PNG 以原文件直传；经推特等平台转码会花屏，发平台请切「抗压缩」。';
+    if (el.blockRow) el.blockRow.hidden = state.mode !== 'block';
+    $$('.mode-opt').forEach(function (b) {
+      var on = b.dataset.mode === state.mode;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    $$('[data-bsize]').forEach(function (b) {
+      b.classList.toggle('is-on', Number(b.dataset.bsize) === state.bsize);
+    });
+  }
+  try {
+    var savedMode = JSON.parse(localStorage.getItem('veil-mix-mode') || 'null');
+    if (savedMode && (savedMode.mode === 'block' || savedMode.mode === 'pixel')) state.mode = savedMode.mode;
+    if (savedMode && [8, 16, 32].indexOf(Number(savedMode.bsize)) !== -1) state.bsize = Number(savedMode.bsize);
+  } catch (e) {}
+  function saveModePref() { try { localStorage.setItem('veil-mix-mode', JSON.stringify({ mode: state.mode, bsize: state.bsize })); } catch (e) {} }
+  $$('.mode-opt').forEach(function (b) {
+    b.addEventListener('click', function () { state.mode = b.dataset.mode; syncModeTip(); saveModePref(); sfx('hover'); });
+  });
+  $$('[data-bsize]').forEach(function (b) {
+    b.addEventListener('click', function () { state.bsize = Number(b.dataset.bsize) || 16; syncModeTip(); saveModePref(); sfx('hover'); });
+  });
+  syncModeTip();
 
   var fileInput = document.createElement('input');
   fileInput.type = 'file'; fileInput.accept = 'image/*'; fileInput.hidden = true;

@@ -73,17 +73,73 @@
     return o;
   }
 
-  /* op: 'mix' | 'unmix' | 'invert'；返回 { pixels, legacy } */
-  function process(sd, w, h, op) {
-    if (op === 'invert') return { pixels: invert(sd), legacy: false };
-    var best = applyMap(sd, w, h, op, false);
-    if (op !== 'unmix') return { pixels: best, legacy: false };
-    var alt = applyMap(sd, w, h, op, true);
-    if (score(alt, w, h) < score(best, w, h)) return { pixels: alt, legacy: true };
-    return { pixels: best, legacy: false };
+  /* 块置换：b×b 像素整块搬运，块内像素不动，右/下不足一块的边缘窄条原位保留。
+     输出尺寸严格等于输入尺寸；块映射仍是同一双射，因此无压缩时 mix→unmix 逐字节还原。 */
+  function applyBlockMap(sd, w, h, b, op, legacy) {
+    var bw = Math.floor(w / b), bh = Math.floor(h / b), M = bw * bh;
+    if (M < 4) return applyMap(sd, w, h, op, legacy);
+    var o = sd.slice(), coords = gilbert(bw, bh, legacy), off = offset(M), i, k;
+    var map = new Int32Array(M);
+    if (op === 'mix') { for (i = 0; i < M; i++) map[coords[(i + off) % M]] = coords[i]; }
+    else { for (i = 0; i < M; i++) map[coords[i]] = coords[(i + off) % M]; }
+    var rowBytes = b * 4;
+    for (i = 0; i < M; i++) {
+      var s = map[i], sx = (s % bw) * b, sy = ((s / bw) | 0) * b;
+      var dx = (i % bw) * b, dy = ((i / bw) | 0) * b;
+      for (k = 0; k < b; k++) {
+        var s0 = ((sy + k) * w + sx) * 4, d0 = ((dy + k) * w + dx) * 4;
+        o.set(sd.subarray(s0, s0 + rowBytes), d0);
+      }
+    }
+    return o;
   }
 
-  var api = { gilbert: gilbert, offset: offset, permuteMap: permuteMap, applyMap: applyMap, score: score, invert: invert, process: process };
+  /* op: 'mix' | 'unmix' | 'invert'；第 5 参 block：1/省略=像素级（原行为不变），8/16/32=指定块大小，'auto'=还原时自动识别 */
+  /* 水平+垂直双轴平滑度，固定采样网格（所有候选用同一批像素点，避免步长跳采样偏差） */
+  function score2d(d, w, h) {
+    var sx = Math.max(1, Math.floor(w / 420)), sy = Math.max(1, Math.floor(h / 420)), s = 0, c = 0, x, y, a, b, u;
+    for (y = 0; y < h - 1; y += sy) {
+      for (x = 0; x < w - 1; x += sx) {
+        a = (y * w + x) * 4; b = a + 4; u = a + w * 4;
+        s += Math.abs(d[a] - d[b]) + Math.abs(d[a + 1] - d[b + 1]) + Math.abs(d[a + 2] - d[b + 2])
+           + Math.abs(d[a] - d[u]) + Math.abs(d[a + 1] - d[u + 1]) + Math.abs(d[a + 2] - d[u + 2]);
+        c += 6;
+      }
+    }
+    return c ? s / c : 0;
+  }
+
+  var AUTO_BLOCKS = [8, 16, 32];
+  function process(sd, w, h, op, block) {
+    if (op === 'invert') return { pixels: invert(sd), legacy: false, block: 0 };
+    if (block === 'auto' && op === 'unmix') {
+      var best = null, bestScore = Infinity, i, px, sc;
+      function consider(pixels, legacy, b) {
+        var s = score2d(pixels, w, h);
+        if (s < bestScore) { bestScore = s; best = { pixels: pixels, legacy: legacy, block: b, score: s }; }
+      }
+      consider(applyMap(sd, w, h, op, false), false, 0);
+      consider(applyMap(sd, w, h, op, true), true, 0);
+      for (i = 0; i < AUTO_BLOCKS.length; i++) {
+        var b = AUTO_BLOCKS[i];
+        if (w >= b * 2 && h >= b * 2) consider(applyBlockMap(sd, w, h, b, op, false), false, b);
+      }
+      return best;
+    }
+    if (op === 'mix' && typeof block === 'number' && block >= 4) {
+      return { pixels: applyBlockMap(sd, w, h, block, op, false), legacy: false, block: block };
+    }
+    if (op === 'unmix' && typeof block === 'number' && block >= 4) {
+      return { pixels: applyBlockMap(sd, w, h, block, op, false), legacy: false, block: block };
+    }
+    var best = applyMap(sd, w, h, op, false);
+    if (op !== 'unmix') return { pixels: best, legacy: false, block: 0 };
+    var alt = applyMap(sd, w, h, op, true);
+    if (score(alt, w, h) < score(best, w, h)) return { pixels: alt, legacy: true, block: 0 };
+    return { pixels: best, legacy: false, block: 0 };
+  }
+
+  var api = { gilbert: gilbert, offset: offset, permuteMap: permuteMap, applyMap: applyMap, applyBlockMap: applyBlockMap, score: score, invert: invert, process: process, AUTO_BLOCKS: AUTO_BLOCKS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.VeilCipher = api;
 })(typeof self !== 'undefined' ? self : globalThis);

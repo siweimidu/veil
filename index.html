@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script>document.documentElement.classList.add('js');</script>
-<title>VEIL · 把画面，藏进雾里 — 图片混淆与还原</title>
+<title>VEIL · 把画面藏进雾里 — 图片混淆与还原</title>
 <meta name="description" content="VEIL 图片混淆工具：选一张图，一键沿 Gilbert 曲线打乱像素，或反混淆还原。纯前端本地处理，图片不上传服务器，免费免登录，原生无损 PNG 导出。">
 <meta name="keywords" content="混淆图,图片混淆,反混淆,混淆图还原,图片打乱,像素打乱,VEIL,siweimidu">
 <meta name="author" content="siweimidu">
 <meta name="theme-color" content="#faf9f5">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-<meta property="og:title" content="VEIL · 把画面，藏进雾里">
+<meta property="og:title" content="VEIL · 把画面藏进雾里">
 <meta property="og:description" content="选一张图，一键打乱像素；再点一次，原样归还。纯前端本地处理，不上传。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://siweimidu.github.io/veil/">
@@ -81,9 +81,9 @@
   <!-- 首屏 -->
   <section class="hero" aria-labelledby="hero-title">
     <p class="eyebrow hero-in" style="--d:40ms"><span class="dot" aria-hidden="true"></span>像素混淆工作台 · 纯本地运算</p>
-    <h1 class="hero-title" id="hero-title" aria-label="把画面，藏进雾里。">
-      <span class="line"><span class="w" style="--i:0">把</span><span class="w" style="--i:1">画</span><span class="w" style="--i:2">面</span><span class="w w-comma" style="--i:3">，</span></span>
-      <span class="line"><span class="w" style="--i:4">藏</span><span class="w" style="--i:5">进</span><span class="w w-accent" style="--i:6">雾</span><span class="w w-accent" style="--i:7">里</span><span class="w w-dot" style="--i:8">。</span></span>
+    <h1 class="hero-title" id="hero-title" aria-label="把画面藏进雾里">
+      <span class="line"><span class="w" style="--i:0">把</span><span class="w" style="--i:1">画</span><span class="w" style="--i:2">面</span></span>
+      <span class="line"><span class="w" style="--i:3">藏</span><span class="w" style="--i:4">进</span><span class="w w-accent" style="--i:5">雾</span><span class="w w-accent" style="--i:6">里</span></span>
     </h1>
     <p class="lede hero-in" style="--d:640ms">选一张图，点一下——像素沿一条曲线重新排布，变成一团无从辨认的色块。<br>想还原时，再点一次，原样归还。全程只在你的浏览器里安静完成。</p>
     <div class="hero-actions hero-in" style="--d:780ms">
@@ -131,7 +131,7 @@
     <div class="sec-head">
       <div class="sec-head-main reveal">
         <p class="eyebrow"><span class="idx">01</span>WORKBENCH</p>
-        <h2 id="studio-title">工作台 <em>把一张图，交给一条曲线。</em></h2>
+        <h2 id="studio-title">工作台 <em>把一张图交给一条曲线</em></h2>
       </div>
       <p class="sec-sub reveal" style="--d:120ms">把图片拖进来、粘贴进来，或者从样张开始。它不会离开这台设备——没有上传，没有登录，没有等待。</p>
     </div>
@@ -179,13 +179,33 @@
       <aside class="panel" aria-label="处理控制">
         <div class="panel-head">
           <p class="panel-kicker">CONTROLS</p>
-          <h3>一按之间，<br><em>隐匿与显形。</em></h3>
+          <h3>一按之间<br><em>隐匿与显形</em></h3>
         </div>
 
         <div class="state-card" aria-live="polite">
           <span class="state-dot" id="state-dot" aria-hidden="true"></span>
           <div class="state-text"><span>当前阶段</span><strong id="ring-stage">待机</strong></div>
           <div class="state-bar"><i id="state-bar"></i></div>
+        </div>
+
+        <div class="mode-card">
+          <div class="mode-switch" role="group" aria-label="混淆方式">
+            <button class="mode-opt is-on" type="button" data-mode="pixel" aria-pressed="true">
+              <strong>像素级</strong><span>1:1 无损还原</span>
+            </button>
+            <button class="mode-opt" type="button" data-mode="block" aria-pressed="false">
+              <strong>抗压缩</strong><span>发推特 / 平台</span>
+            </button>
+          </div>
+          <div class="block-row" id="block-row" hidden>
+            <span class="block-label">块大小</span>
+            <div class="block-opts" role="group" aria-label="块大小">
+              <button type="button" data-bsize="8">8 px</button>
+              <button type="button" class="is-on" data-bsize="16">16 px</button>
+              <button type="button" data-bsize="32">32 px</button>
+            </div>
+          </div>
+          <p class="mode-tip" id="mode-tip">逐像素重排，还原分毫不差。须保存 PNG 以文件形式发送；经平台转码会花屏。</p>
         </div>
 
         <div class="actions">
@@ -212,6 +232,9 @@
           <button class="btn btn-ink btn-lg btn-block" id="btn-save" type="button" data-magnetic>
             <svg><use href="#i-down"/></svg><span>保存 PNG 原图</span>
           </button>
+          <button class="btn btn-soft btn-block" id="btn-save-jpg" type="button">
+            <svg><use href="#i-down"/></svg><span>另存 JPG（体积小）</span>
+          </button>
           <p class="status" id="status" role="status">还没有载入图片。选一张，或者从上面的样张开始。</p>
         </div>
       </aside>
@@ -220,7 +243,7 @@
       <div class="busy" id="busy" aria-hidden="true"><div class="busy-inner"><i class="spinner"></i><span id="busy-label">重排像素中</span></div></div>
     </div>
 
-    <p class="fineprint reveal"><svg><use href="#i-shield"/></svg>图片只留在你的浏览器内存里，页面不发送、不存储任何像素数据。处理后请保存为 PNG 原图发送，对方还原最清晰。</p>
+    <p class="fineprint reveal"><svg><use href="#i-shield"/></svg>图片只留在你的浏览器内存里。文件直传选「像素级」配 PNG 可 1:1 还原；要发到推特 / X 等会压缩图片的平台，选「抗压缩」模式，下载回来直接点「反混淆」即可自动识别还原。</p>
   </section>
 
   <!-- 原理 -->
@@ -228,7 +251,7 @@
     <div class="sec-head">
       <div class="sec-head-main reveal">
         <p class="eyebrow"><span class="idx">02</span>THE METHOD</p>
-        <h2 id="how-title">一条曲线，<em>决定每一个像素去哪。</em></h2>
+        <h2 id="how-title">一条曲线 <em>决定每一个像素去哪</em></h2>
       </div>
       <p class="sec-sub reveal" style="--d:120ms">VEIL 做的不是模糊，也不是加密，而是一次确定的置换。同一张图、同一个算法，每次都得到同样的结果。</p>
     </div>
@@ -296,7 +319,7 @@
     <div class="sec-head">
       <div class="sec-head-main reveal">
         <p class="eyebrow"><span class="idx">03</span>QUESTIONS</p>
-        <h2 id="faq-title">你可能想问<em>的几件事。</em></h2>
+        <h2 id="faq-title">你可能想问<em>的几件事</em></h2>
       </div>
       <p class="sec-sub reveal" style="--d:120ms">关于隐私、关于还原、关于它到底能做什么、不能做什么。</p>
     </div>
@@ -307,7 +330,7 @@
         <div class="faq-body"><p>不会。VEIL 的全部计算都在你的浏览器里完成，页面没有任何上传接口。断网也能用。</p></div>
       </details>
       <details class="faq-item reveal" style="--d:60ms">
-        <summary><span>别人拿到混淆图，怎么还原？</span><i aria-hidden="true"></i></summary>
+        <summary><span>别人拿到混淆图怎么还原</span><i aria-hidden="true"></i></summary>
         <div class="faq-body"><p>让对方打开这个页面，点「反混淆」并选择你发过去的图片即可。务必以「原图文件」发送 PNG，不要经过聊天软件的二次压缩——压缩会永久改变像素，还原后可能带有马赛克。</p></div>
       </details>
       <details class="faq-item reveal" style="--d:120ms">
@@ -315,8 +338,8 @@
         <div class="faq-body"><p>它是确定性的像素置换，不是密码学加密：知道算法的人都能还原。它更适合“防一眼看穿”，不适合存放机密。不要把密码、证件号一类信息只靠它来保护。</p></div>
       </details>
       <details class="faq-item reveal" style="--d:180ms">
-        <summary><span>为什么有时还原会有点糊？</span><i aria-hidden="true"></i></summary>
-        <div class="faq-body"><p>混淆本身是无损的。糊只可能来自中间环节：截图、聊天软件压缩、或图片被缩放。保持原尺寸、用 PNG 原文件收发，还原就是像素级精准的。</p></div>
+        <summary><span>为什么发到推特 / X 后再下载还原会花</span><i aria-hidden="true"></i></summary>
+        <div class="faq-body"><p>推特会把图片重新压缩转码，改动像素的颜色值；像素级模式每个像素位置都是算死的，颜色一变就花。解决办法：混淆前切到面板的「抗压缩」模式（按整块搬运，块内像素不动），导出 PNG 或 JPG 发出去，下载回来点「反混淆」会自动识别块大小并还原出清晰画面。纯本机或文件直传想要 100% 无损，仍用「像素级」即可。注意发图和收图都别截图或缩放，否则块网格对不齐。</p></div>
       </details>
       <details class="faq-item reveal" style="--d:240ms">
         <summary><span>支持哪些图片格式？</span><i aria-hidden="true"></i></summary>
@@ -328,7 +351,7 @@
   <!-- 收尾 CTA -->
   <section class="outro">
     <p class="eyebrow reveal">READY WHEN YOU ARE</p>
-    <h2 class="outro-title reveal" style="--d:80ms">现在，把下一张图<br><em>藏进雾里。</em></h2>
+    <h2 class="outro-title reveal" style="--d:80ms">现在把下一张图<br><em>藏进雾里</em></h2>
     <div class="outro-actions reveal" style="--d:180ms">
       <a class="btn btn-primary btn-lg" href="#studio" data-magnetic><span>打开工作台</span><svg><use href="#i-arrow"/></svg></a>
     </div>
@@ -339,7 +362,7 @@
   <div class="foot-inner">
     <div class="foot-brand">
       <span class="brand-mark"><svg viewBox="0 0 24 24"><use href="#i-spark"/></svg></span>
-      <div><strong>VEIL</strong><span>像素混淆器 · 把画面，藏进雾里。</span></div>
+      <div><strong>VEIL</strong><span>像素混淆器 · 把画面藏进雾里</span></div>
     </div>
   </div>
 </footer>
