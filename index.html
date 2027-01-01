@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VEIL · 图片混淆与还原 — 一念隐去，一念复现</title>
+<meta name="description" content="VEIL 图片混淆工具：选一张图，一键沿 Gilbert 曲线打乱像素，或反混淆还原。纯前端本地处理，图片不上传服务器，免费免登录，原生无损 PNG 导出。">
+<meta name="keywords" content="混淆图,图片混淆,反混淆,混淆图还原,图片打乱,像素打乱,VEIL,siweimidu">
+<meta name="author" content="siweimidu">
+<meta name="theme-color" content="#08080a">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<meta property="og:title" content="VEIL · 图片混淆与还原">
+<meta property="og:description" content="一念隐去，一念复现。沿 Gilbert 曲线打乱像素，纯前端本地处理。">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="assets/css/fonts.css">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<!-- SVG 图标库 -->
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 7h3.2c2.4 0 4.1 1.3 5.4 3.6l1.1 2c1.2 2.2 2.9 3.4 5.3 3.4h2.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M3 17h3.2c2.4 0 4.1-1.3 5.4-3.6l1.1-2c1.2-2.2 2.9-3.4 5.3-3.4h2.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M18.6 2.8 21.8 5l-3.2 2.2M18.6 13.2 21.8 15.4l-3.2 2.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 11V7.6a4 4 0 0 1 7.6-1.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="16" r="1.4" fill="currentColor"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4.2 4.8v3.8h3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3.6v11.2M7.6 10.8 12 15.2l4.4-4.4M4.6 19.4h14.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.6V4.4M7.6 8.8 12 4.4l4.4 4.4M4.6 19.4h14.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4.5 12h14M13 6.4l5.6 5.6L13 17.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.8 12.6 4.6 4.6L19.2 7.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.4" y="8.4" width="11" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15.6 8.4V6.6a2 2 0 0 0-2-2H6.6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h1.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 5.8v5.4c0 4.1 2.8 7.6 7 9.2 4.2-1.6 7-5.1 7-9.2V5.8L12 3Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m8.8 11.8 2.3 2.3 4.2-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.6" y="10.6" width="14.8" height="9.8" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 10.6V7.8a4 4 0 0 1 8 0v2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.2 13.9 9l5.9 1.9-5.9 1.9L12 18.7l-1.9-5.9L4.2 10.9 10.1 9 12 3.2Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4.4 8h14.2M14.6 4l4 4-4 4M19.6 16H5.4M9.4 12l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12.4h4.2l2.2-5.6 4.2 11 2.4-5.4H21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.4 14.6A8 8 0 0 1 9.4 4.6a8 8 0 1 0 10 10Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<!-- 背景层：极光流体 + 颗粒 -->
+<div class="backdrop" aria-hidden="true">
+  <canvas id="aurora-canvas"></canvas>
+  <div class="grain"></div>
+  <div class="vignette"></div>
+</div>
+
+<!-- 第一章 · 开场 -->
+<header class="masthead" id="top">
+  <nav class="nav glass" aria-label="主导航">
+    <a class="brand" href="#top" aria-label="VEIL 首页">
+      <span class="brand-mark"><svg viewBox="0 0 24 24"><path d="M12 3.4 4.6 19.2h3.1L12 10l4.3 9.2h3.1L12 3.4Z" fill="currentColor"/></svg></span>
+      <span class="brand-name">VEIL</span>
+      <span class="brand-tag">像素混淆器</span>
+    </a>
+    <ul class="nav-links" role="list">
+      <li><a href="#studio" data-nav>工作台</a></li>
+      <li><a href="#how" data-nav>原理</a></li>
+      <li><a href="#faq" data-nav>问答</a></li>
+    </ul>
+    <button class="icon-btn" id="sound-toggle" type="button" aria-pressed="true" aria-label="切换环境音效" title="环境音效">
+      <svg class="ico-on"><use href="#i-pulse"/></svg>
+      <svg class="ico-off"><use href="#i-moon"/></svg>
+    </button>
+    <a class="nav-cta" href="#studio">开始使用 <svg><use href="#i-arrow"/></svg></a>
+  </nav>
+</header>
+
+<main>
+  <!-- Hero -->
+  <section class="hero" aria-labelledby="hero-title">
+    <p class="eyebrow hero-in" style="--d:0ms"><span class="dot" aria-hidden="true"></span>VEIL · PIXEL CIPHER · 2027</p>
+    <h1 class="hero-title" id="hero-title" aria-label="一念隐去，一念复现">
+      <span class="line"><span class="p-cn">一念</span><span class="p-en">hide</span></span>
+      <span class="line"><span class="p-it">隐去</span><span class="p-comma">，</span><span class="p-cn">一念</span><span class="p-en">reveal</span></span>
+      <span class="line"><span class="p-it">复现</span><span class="p-dot">。</span></span>
+    </h1>
+    <p class="lede hero-in" style="--d:520ms">把一张照片的像素，沿一条曲线重新排布。<br>这就是你的 VEIL —— 只有拿到这张图的人，才能把它还原。</p>
+    <div class="hero-actions hero-in" style="--d:680ms">
+      <a class="btn btn-primary" href="#studio" data-magnetic><span>开始混淆</span><svg><use href="#i-arrow"/></svg></a>
+      <a class="btn btn-ghost" href="#how" data-magnetic><span>看看原理</span></a>
+    </div>
+    <ul class="hero-facts hero-in" style="--d:820ms" role="list">
+      <li><strong>0</strong><span>字节上传</span></li>
+      <li><strong>100%</strong><span>本地处理</span></li>
+      <li><strong>PNG</strong><span>无损导出</span></li>
+    </ul>
+    <div class="scroll-hint hero-in" style="--d:1000ms" aria-hidden="true"><span>向下滚动</span><i></i></div>
+  </section>
+
+  <!-- 第二章 · 工作台 -->
+  <section class="studio" id="studio" aria-labelledby="studio-title">
+    <div class="sec-head reveal">
+      <p class="eyebrow"><span class="idx">01</span>WORKBENCH</p>
+      <h2 id="studio-title">工作台<em>把一张图，交给一条曲线。</em></h2>
+      <p class="sec-sub">选一张图片，或者直接把图片拖进来、粘贴进来。处理全程只发生在你浏览器的内存里。</p>
+    </div>
+
+    <div class="workbench glass reveal" id="workbench">
+      <!-- 画布区 -->
+      <div class="stage" id="stage" data-size="empty">
+        <div class="stage-chrome" aria-hidden="true">
+          <span class="dot3"><i></i><i></i><i></i></span>
+          <span class="file-chip" id="file-chip">等待载入</span>
+          <span class="zoom-chip" id="zoom-chip">1:1</span>
+        </div>
+
+        <div class="canvas-wrap" id="canvas-wrap" aria-live="polite">
+          <div class="canvas-stack" id="canvas-stack">
+            <canvas id="cv" width="900" height="600" title="点按切换原图大小预览"></canvas>
+            <canvas id="cv-orig" width="900" height="600" aria-hidden="true"></canvas>
+            <span class="compare-tag compare-tag--l" aria-hidden="true">原图</span>
+            <span class="compare-tag compare-tag--r" aria-hidden="true">当前</span>
+            <i class="compare-line" aria-hidden="true"></i>
+          </div>
+          <div class="curtain" id="curtain" aria-hidden="true"></div>
+          <div class="empty" id="empty">
+            <div class="empty-orb" aria-hidden="true"><svg><use href="#i-upload"/></svg></div>
+            <p class="empty-title">把图片放进这里</p>
+            <p class="empty-sub">拖拽 · 点击选择 · 或 Ctrl / ⌘ + V 粘贴</p>
+            <button class="btn btn-primary btn-sm" id="empty-pick" type="button">选择图片</button>
+          </div>
+        </div>
+
+        <!-- 内置样张 -->
+        <div class="samples" role="group" aria-label="内置样张">
+          <span class="samples-label">没图？先试试样张</span>
+          <div class="samples-row" id="samples-row"></div>
+        </div>
+      </div>
+
+      <!-- 控制面板 -->
+      <aside class="panel" aria-label="处理控制">
+        <div class="panel-head">
+          <p class="panel-kicker">CONTROLS</p>
+          <h3>一按之间的<br><em>隐匿与显形</em></h3>
+        </div>
+
+        <div class="ring-wrap" aria-hidden="true">
+          <svg class="ring" viewBox="0 0 120 120">
+            <circle class="ring-track" cx="60" cy="60" r="52"/>
+            <circle class="ring-progress" id="progress-ring" cx="60" cy="60" r="52"/>
+          </svg>
+          <div class="ring-center"><span class="ring-label">阶段</span><strong id="ring-stage">待机</strong></div>
+        </div>
+
+        <div class="actions">
+          <button class="btn btn-primary btn-lg" id="btn-mix" type="button" data-magnetic>
+            <svg><use href="#i-shuffle"/></svg><span>混淆</span><kbd>M</kbd>
+          </button>
+          <button class="btn btn-glass btn-lg" id="btn-unmix" type="button" data-magnetic>
+            <svg><use href="#i-unlock"/></svg><span>反混淆</span><kbd>U</kbd>
+          </button>
+          <div class="actions-row actions-row--3">
+            <button class="btn btn-glass" id="btn-invert" type="button" data-magnetic><svg><use href="#i-sun"/></svg><span>反色</span><kbd>I</kbd></button>
+            <button class="btn btn-glass" id="btn-reset" type="button" data-magnetic><svg><use href="#i-reset"/></svg><span>还原</span><kbd>R</kbd></button>
+            <button class="btn btn-glass" id="btn-compare" type="button" aria-pressed="false" data-magnetic><svg><use href="#i-swap"/></svg><span>对比</span><kbd>空格</kbd></button>
+          </div>
+        </div>
+
+        <div class="panel-meta">
+          <div class="meta-cell"><span>尺寸</span><strong id="meta-size">—</strong></div>
+          <div class="meta-cell"><span>像素</span><strong id="meta-pixels">—</strong></div>
+          <div class="meta-cell"><span>耗时</span><strong id="meta-ms">—</strong></div>
+        </div>
+
+        <div class="panel-foot">
+          <button class="btn btn-light btn-lg btn-block" id="btn-save" type="button" data-magnetic>
+            <svg><use href="#i-down"/></svg><span>保存 PNG</span>
+          </button>
+          <p class="status" id="status" role="status">还没有载入图片。选一张，或者从上面的样张开始。</p>
+        </div>
+      </aside>
+
+      <!-- 拖拽幕布 -->
+      <div class="drop-veil" id="drop-veil" aria-hidden="true"><div class="drop-inner"><svg><use href="#i-upload"/></svg><span>松手，放下</span></div></div>
+      <!-- 处理中幕布 -->
+      <div class="busy" id="busy" aria-hidden="true"><div class="busy-inner"><i class="spinner"></i><span id="busy-label">重排像素中</span></div></div>
+    </div>
+
+    <p class="fineprint reveal"><svg><use href="#i-shield"/></svg>图片只留在你的浏览器内存里，页面不发送、不存储任何像素数据。处理后请保存为 PNG 原图发送，对方还原最清晰。</p>
+  </section>
+
+  <!-- 第三章 · 原理 -->
+  <section class="how" id="how" aria-labelledby="how-title">
+    <div class="sec-head reveal">
+      <p class="eyebrow"><span class="idx">02</span>HOW IT WORKS</p>
+      <h2 id="how-title">一条曲线，决定<br><em>所有像素去哪。</em></h2>
+      <p class="sec-sub">VEIL 做的不是模糊或加密，而是一次确定的置换：同一张图、同一个算法，每次都得到同样的结果。</p>
+    </div>
+
+    <div class="how-grid">
+      <article class="how-main glass reveal">
+        <div class="how-copy">
+          <h3>Gilbert 曲线 × 黄金位移</h3>
+          <p>第一步，用一条 Gilbert 空间填充曲线把二维画面的每一格像素走一遍，得到一条不重复的线性坐标 <code>coords[0…N-1]</code>。第二步，把所有像素沿着这条线整体平移 <code>round(N × (√5−1)/2)</code> 个位置。</p>
+          <p>平移的步长是无理数比例的取整，对任意 N 都与 N 互质，因此这是一次货真价实的循环置换。混淆与反混淆互为逆运算 —— 这是数学，不是概率。</p>
+        </div>
+        <div class="how-figure" aria-hidden="true">
+          <svg id="gilbert-svg" viewBox="0 0 240 240" role="img" aria-label="Gilbert 曲线路径示意"></svg>
+          <span class="figure-cap">N = 6 × 6 · 路径逐格示意</span>
+        </div>
+      </article>
+
+      <article class="how-card glass reveal" style="--d:80ms">
+        <span class="how-num">01</span>
+        <h3>读入</h3>
+        <p>把图片按原始像素尺寸画进 canvas，取出 RGBA 原始字节。不压缩、不缩放。</p>
+      </article>
+      <article class="how-card glass reveal" style="--d:160ms">
+        <span class="how-num">02</span>
+        <h3>置换</h3>
+        <p>沿 Gilbert 曲线重排，再把像素循环平移黄金比例步长。肉眼只剩一团色块。</p>
+      </article>
+      <article class="how-card glass reveal" style="--d:240ms">
+        <span class="how-num">03</span>
+        <h3>还原</h3>
+        <p>同一张图再点「反混淆」，逆向置换回到原位。旧版曲线生成的混淆图会按相邻像素平滑度自动择优。</p>
+      </article>
+    </div>
+
+    <div class="how-flow glass reveal" role="list" aria-label="混淆流程">
+      <div class="flow-step" role="listitem"><span class="flow-cap">原图</span><div class="flow-thumbs"><img src="assets/img/sample-02.jpg" alt="原图示意" loading="lazy"></div></div>
+      <div class="flow-arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></div>
+      <div class="flow-step" role="listitem"><span class="flow-cap">沿曲线编号</span><div class="flow-thumbs"><img src="assets/img/sample-02.jpg" alt="曲线编号示意" loading="lazy" class="flow-aux"></div></div>
+      <div class="flow-arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></div>
+      <div class="flow-step" role="listitem"><span class="flow-cap">平移位移</span><div class="flow-thumbs flow-thumbs--mix"><canvas id="sample-mix-cv" width="900" height="600" aria-label="混淆效果示意"></canvas></div></div>
+      <div class="flow-arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></div>
+      <div class="flow-step" role="listitem"><span class="flow-cap">反混淆还原</span><div class="flow-thumbs"><img src="assets/img/sample-02.jpg" alt="还原示意" loading="lazy"></div></div>
+    </div>
+  </section>
+
+  <!-- 第四章 · 问答 -->
+  <section class="faq" id="faq" aria-labelledby="faq-title">
+    <div class="sec-head reveal">
+      <p class="eyebrow"><span class="idx">03</span>QUESTIONS</p>
+      <h2 id="faq-title">你可能想问<em>的几件事。</em></h2>
+    </div>
+    <div class="faq-list">
+      <details class="faq-item glass reveal" open>
+        <summary><span>图片会被上传到服务器吗？</span><i aria-hidden="true"></i></summary>
+        <div class="faq-body"><p>不会。VEIL 的全部计算都在你的浏览器里完成，页面没有任何上传接口。断网也能用。</p></div>
+      </details>
+      <details class="faq-item glass reveal">
+        <summary><span>别人拿到混淆图怎么还原？</span><i aria-hidden="true"></i></summary>
+        <div class="faq-body"><p>让对方打开这个页面，点「反混淆」并选择你发过去的图片即可。务必以「原图文件」发送 PNG，不要经过聊天软件的二次压缩 —— 压缩会永久改变像素，还原后可能带有马赛克。</p></div>
+      </details>
+      <details class="faq-item glass reveal">
+        <summary><span>这是加密吗？安全吗？</span><i aria-hidden="true"></i></summary>
+        <div class="faq-body"><p>它是确定性的像素置换，不是密码学加密：知道算法的人都能还原，更适合“防一眼看穿”，不适合存放机密。不要把密码、证件号一类信息只靠它来保护。</p></div>
+      </details>
+      <details class="faq-item glass reveal">
+        <summary><span>为什么有时还原会有点糊？</span><i aria-hidden="true"></i></summary>
+        <div class="faq-body"><p>混淆本身是无损的。糊只可能来自中间环节：截图、聊天软件压缩、或图片被缩放。保持原尺寸、用 PNG 原文件收发，还原就是像素级精准的。</p></div>
+      </details>
+      <details class="faq-item glass reveal">
+        <summary><span>支持哪些图片格式？</span><i aria-hidden="true"></i></summary>
+        <div class="faq-body"><p>浏览器能解码的格式都支持：JPEG、PNG、WebP、GIF（取首帧）、BMP 等。超大图会按原尺寸处理，偶尔需要多等一会儿。</p></div>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="foot-inner">
+    <div class="foot-brand">
+      <span class="brand-mark"><svg viewBox="0 0 24 24"><path d="M12 3.4 4.6 19.2h3.1L12 10l4.3 9.2h3.1L12 3.4Z" fill="currentColor"/></svg></span>
+      <div><strong>VEIL</strong><span>像素混淆器 · 一念隐去，一念复现</span></div>
+    </div>
+    <p class="foot-note">算法与原站 tool39.cc/mix 保持兼容 · 页面素材均为本地内置 · <a href="https://github.com/siweimidu" target="_blank" rel="noopener noreferrer">GitHub @siweimidu</a></p>
+  </div>
+</footer>
+
+<!-- 自定义光标 -->
+<div class="cursor" id="cursor" aria-hidden="true"><i class="cursor-dot"></i><i class="cursor-ring"></i></div>
+
+<!-- Toast -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/js/samples.js"></script>
+<script src="assets/js/cipher.js"></script>
+<script src="assets/js/site.js"></script>
+</body>
+</html>
