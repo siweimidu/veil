@@ -1,11 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#f7dcb0"/><stop offset=".55" stop-color="#e2a55f"/><stop offset="1" stop-color="#9c5f2c"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="16" fill="#0a0a0c"/>
-  <rect x="1" y="1" width="62" height="62" rx="15" fill="none" stroke="rgba(255,255,255,.14)"/>
-  <path d="M32 12 15.5 51h7.6L32 29.6 40.9 51h7.6L32 12Z" fill="url(#g)"/>
-  <circle cx="32" cy="49" r="2.6" fill="#f7dcb0"/>
+  <rect width="64" height="64" rx="16" fill="#faf9f5"/>
+  <rect x="1" y="1" width="62" height="62" rx="15" fill="none" stroke="#e3e0d4"/>
+  <circle cx="32" cy="32" r="21" fill="#c96442"/>
+  <g stroke="#fffdf9" stroke-width="3.4" stroke-linecap="round">
+    <path d="M32 20v5.4M32 38.6V44M20 32h5.4M38.6 32H44"/>
+    <path d="M23.5 23.5l3.8 3.8M36.7 36.7l3.8 3.8M40.5 23.5l-3.8 3.8M27.3 36.7l-3.8 3.8"/>
+  </g>
+  <circle cx="32" cy="32" r="3.2" fill="#fffdf9"/>
 </svg>
